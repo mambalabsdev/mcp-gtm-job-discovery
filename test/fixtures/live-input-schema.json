@@ -1,9 +1,9 @@
 {
   "_provenance": {
     "actorId": "QCfICD9kOPiOdj5iI",
-    "buildId": "YeirDMFJGrSNggTb9",
-    "buildNumber": "0.0.27",
-    "readAt": "2026-10-05T15:41:22.300Z"
+    "buildId": "bygjNFu09jf2WoBno",
+    "buildNumber": "0.2.11",
+    "readAt": "2026-11-29T10:15:43.562Z"
   },
   "title": "Editorial Job Posting Monitor",
   "description": "Find companies hiring for any role across job boards, cheapest sources first. Keyless boards run every keyword; metered sources (Adzuna, JobsPipe, TheirStack, Google Jobs via SerpAPI) run only on keywords still short. Free Apify-plan users get 25 result rows per calendar month (resets monthly); upgrade for unlimited: https://apify.com/pricing?fpr=mamba",
@@ -13,16 +13,28 @@
     "keywords": {
       "title": "Role Keywords",
       "type": "array",
-      "description": "Editorial / content role titles to search for across job boards.",
+      "description": "Editorial and content role titles to search for across job boards. Matched as a phrase inside the job title or description, so keep them specific (a bare 'writer' also matches 'underwriter').",
       "default": [
         "proofreader",
         "copy editor",
-        "content editor"
+        "content editor",
+        "copywriter",
+        "content writer",
+        "technical writer",
+        "editorial",
+        "content marketing",
+        "content strategist"
       ],
       "prefill": [
         "proofreader",
         "copy editor",
-        "content editor"
+        "content editor",
+        "copywriter",
+        "content writer",
+        "technical writer",
+        "editorial",
+        "content marketing",
+        "content strategist"
       ],
       "editor": "stringList",
       "items": {
@@ -32,7 +44,7 @@
     "sources": {
       "title": "Job Board Sources",
       "type": "array",
-      "description": "Which job boards to search, run as an ordered chain rather than all at once. Tier 0 needs no key and runs every keyword: Jobicy, Remotive, Arbeitnow, The Muse, Remote OK, We Work Remotely and Himalayas. Tier 1 is Adzuna (metered per call, needs an app id and key). Tier 2 runs only on keywords the earlier tiers left short: JobsPipe and TheirStack (metered per job returned) and Google Jobs through SerpAPI (metered per search). A posting that appears on two boards is deduplicated and counted once.",
+      "description": "Which job boards to search, run as an ordered chain rather than all at once. Tier 0 needs no key and runs every keyword: Jobicy, Remotive, Arbeitnow, The Muse, Remote OK, We Work Remotely and Himalayas. Tier 1 is Adzuna (metered per call, needs an app id and key), then Indeed. Indeed is in private testing and is not yet available to public accounts; a run that lists it skips it and says so. Tier 2 runs only on keywords the earlier tiers left short: JobsPipe and TheirStack (metered per job returned) and Google Jobs through SerpAPI (metered per search). A posting that appears on two boards is deduplicated and counted once.",
       "editor": "select",
       "items": {
         "type": "string",
@@ -47,7 +59,8 @@
           "himalayas",
           "adzuna",
           "jobspipe",
-          "theirstack"
+          "theirstack",
+          "indeed"
         ],
         "enumTitles": [
           "Google Jobs via SerpAPI (tier 2, needs a SerpAPI key)",
@@ -60,15 +73,69 @@
           "Himalayas (tier 0, remote roles)",
           "Adzuna (tier 1, needs an app id and key)",
           "JobsPipe (tier 2, needs a key)",
-          "TheirStack (tier 2, needs a key)"
+          "TheirStack (tier 2, needs a key)",
+          "Indeed (private testing, not yet available to public accounts)"
         ]
       },
       "default": [
         "google_jobs"
       ],
       "prefill": [
-        "jobicy"
+        "jobicy",
+        "remotive",
+        "himalayas"
       ]
+    },
+    "mode": {
+      "title": "Mode",
+      "type": "string",
+      "editor": "select",
+      "enum": [
+        "gtm",
+        "job_seeker"
+      ],
+      "enumTitles": [
+        "GTM: companies hiring for a role (default)",
+        "Job seeker: local postings with pay, hours and apply links"
+      ],
+      "default": "gtm",
+      "description": "gtm (default) is the hiring signal monitor. job_seeker searches Google Jobs only around one location, skips LinkedIn resolution, keeps every posting, uses its own new posting memory, and always returns the full description. Every mode returns the same columns."
+    },
+    "location": {
+      "title": "Location (job seeker)",
+      "type": "string",
+      "editor": "textfield",
+      "description": "City search origin for Google Jobs, for example \"Phoenix, Arizona, United States\". Used in job_seeker mode. Ignored by remote only boards."
+    },
+    "radius_km": {
+      "title": "Radius in km (job seeker)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "description": "Search radius in kilometers, sent to Google Jobs as lrad. Google treats it as a hint and does not strictly enforce it. Used in job_seeker mode."
+    },
+    "employment_types": {
+      "title": "Employment types",
+      "type": "array",
+      "editor": "select",
+      "items": {
+        "type": "string",
+        "enum": [
+          "full_time",
+          "part_time",
+          "contract",
+          "temporary",
+          "internship"
+        ],
+        "enumTitles": [
+          "Full time",
+          "Part time",
+          "Contract",
+          "Temporary",
+          "Internship"
+        ]
+      },
+      "description": "Keep only postings whose schedule type is one of these. A posting with no schedule type is kept. Empty means no filter."
     },
     "country": {
       "title": "Country",
@@ -164,6 +231,32 @@
       "default": false,
       "editor": "checkbox"
     },
+    "exclude_keywords": {
+      "title": "Exclude keywords",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Drop a posting when any of these terms appears in its title or description. Whole word, case insensitive; a term with spaces matches as a phrase."
+    },
+    "pages_per_keyword": {
+      "title": "Google Jobs pages per keyword",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Pages of up to 10 results per keyword, one SerpAPI search each. Defaults to 1 in job_seeker mode. Unset in gtm mode keeps paging until max_results."
+    },
+    "known_job_ids": {
+      "title": "Known Google job ids (job_seeker mode)",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Google job ids you already hold. In job_seeker mode, paging for a keyword stops at the first page that brings no id outside this list and the ids already seen in the run. Ignored in gtm mode."
+    },
+    "include_full_description": {
+      "title": "Include full description",
+      "type": "boolean",
+      "editor": "checkbox",
+      "default": false,
+      "description": "Return job_description_full. Always on in job_seeker mode."
+    },
     "previous_run_date": {
       "title": "Previous Run Date",
       "type": "string",
@@ -193,35 +286,35 @@
     "serpapi_key": {
       "title": "SerpAPI Key",
       "type": "string",
-      "description": "SerpAPI key used for Google Jobs discovery (get a free key at serpapi.com, 250 searches/month, no card). Required to produce results unless a SERPAPI_KEY environment variable is set on the actor.",
+      "description": "Your own SerpAPI key for Google Jobs (get a free key at serpapi.com, 250 searches a month, no card). Google Jobs runs only when you supply it; without it the run skips Google Jobs, says so in the log and the run summary, and still runs the keyless boards you select. Stored encrypted.",
       "editor": "textfield",
       "isSecret": true
     },
     "adzuna_app_id": {
       "title": "Adzuna App ID",
       "type": "string",
-      "description": "Adzuna application id for the adzuna source. Optional; the ADZUNA_APP_ID environment variable is used when this is empty.",
+      "description": "Adzuna application id for the adzuna source. Your own key. Without it the adzuna source is skipped and the run says so; this actor never uses a key of its own.",
       "editor": "textfield",
       "isSecret": true
     },
     "adzuna_app_key": {
       "title": "Adzuna App Key",
       "type": "string",
-      "description": "Adzuna application key for the adzuna source. Optional; the ADZUNA_APP_KEY environment variable is used when this is empty.",
+      "description": "Adzuna application key for the adzuna source. Your own key. Without it the adzuna source is skipped and the run says so; this actor never uses a key of its own.",
       "editor": "textfield",
       "isSecret": true
     },
     "jobspipe_key": {
       "title": "JobsPipe API Key",
       "type": "string",
-      "description": "JobsPipe Bearer key (jp_live_...) for the jobspipe source. Optional; the JOBSPIPE_KEY environment variable is used when this is empty. JobsPipe bills one credit per job returned.",
+      "description": "JobsPipe Bearer key (jp_live_...) for the jobspipe source. Your own key. Without it the jobspipe source is skipped and the run says so; this actor never uses a key of its own. JobsPipe bills one credit per job returned.",
       "editor": "textfield",
       "isSecret": true
     },
     "theirstack_key": {
       "title": "TheirStack API Key",
       "type": "string",
-      "description": "TheirStack API key (a JWT) for the theirstack source. Optional; the THEIRSTACK_KEY environment variable is used when this is empty. TheirStack bills one credit per job returned.",
+      "description": "TheirStack API key (a JWT) for the theirstack source. Your own key. Without it the theirstack source is skipped and the run says so; this actor never uses a key of its own. TheirStack bills one credit per job returned.",
       "editor": "textfield",
       "isSecret": true
     },
@@ -253,6 +346,50 @@
       "maximum": 500,
       "editor": "number"
     },
+    "indeed_countries": {
+      "title": "Indeed Countries",
+      "type": "array",
+      "description": "Limit Indeed to these countries (names or two letter codes). Unset runs Indeed in every country in Countries that has an Indeed site. Indeed is in private testing.",
+      "editor": "stringList",
+      "items": {
+        "type": "string"
+      }
+    },
+    "source_time_budgets_secs": {
+      "title": "Source Time Windows (seconds)",
+      "type": "object",
+      "description": "Override a source's time window inside the run, for example {\"indeed\": 5}. A source that runs out of its window is retried once, then stopped, and the run moves on. Google Jobs always gets its turn. Leave empty for the defaults.",
+      "editor": "json"
+    },
+    "persist_delta": {
+      "title": "Remember Postings As Seen",
+      "type": "boolean",
+      "description": "When on, postings this run returns are remembered and not returned as new again. Turn off for a test run, so the next real run still returns them.",
+      "default": true
+    },
+    "enrichment": {
+      "title": "Enrichment",
+      "type": "string",
+      "description": "Internal. 'none' emits postings with the domains their sources supplied and runs no identity, firmographic or LinkedIn lookup. Unset enriches as normal.",
+      "editor": "hidden"
+    },
+    "schedule_override_sources": {
+      "title": "Schedule Override Sources",
+      "type": "array",
+      "description": "Metered sources that run today even when the quota ledger's weekday plan says not, for a fallback run. Every cap still applies. Applies only to runs with a quota ledger.",
+      "editor": "hidden",
+      "items": {
+        "type": "string"
+      }
+    },
+    "adzuna_calls_per_minute": {
+      "title": "Adzuna Calls Per Minute",
+      "type": "integer",
+      "description": "When set, Adzuna calls are spaced to stay at or under this many a minute across every country, a call that would start past the source's time window is not made, and an HTTP 503 is retried once. Leave empty for no spacing.",
+      "minimum": 1,
+      "maximum": 600,
+      "editor": "hidden"
+    },
     "use_gio21": {
       "title": "Use Google Jobs sub-actor fallback",
       "type": "boolean",
@@ -267,11 +404,41 @@
       "default": false,
       "editor": "hidden"
     },
-    "source_tag": {
-      "title": "Source Tag",
+    "track_postings": {
+      "title": "Track Postings Between Runs",
+      "type": "boolean",
+      "description": "When on, the actor keeps a record of the postings it returned in a named storage in your own Apify account and fills posting_key, first_seen_at, last_seen_at, and change_type. It also returns a row with change_type closed when a posting it returned before has closed, and a row with change_type reposted when a closed posting comes back. Closed and reposted rows are results and are billed like any other result row. posting_key is filled only when the company domain resolved. Off by default.",
+      "default": false
+    },
+    "emit_closed": {
+      "title": "Return Closed Postings",
+      "type": "boolean",
+      "description": "Read only when Track Postings is on. When on, each posting detected as closed is returned as one row with change_type closed, closed_at, closed_reason (ats_gone, missed_runs, or not_seen_days), and closed_confidence (high, medium, or low). When off, closures are still recorded but not returned.",
+      "default": true
+    },
+    "closed_after_misses": {
+      "title": "Closed After Missed Runs",
+      "type": "integer",
+      "description": "Read only when Track Postings is on. A posting counts as closed (missed_runs, medium confidence) after this many runs in a row that did not return it. A run counts as a miss only when every search that ever returned the posting ran and read its results to the end, so a search cut short never closes a posting.",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 10,
+      "editor": "number"
+    },
+    "closed_after_days": {
+      "title": "Closed After Days Not Seen",
+      "type": "integer",
+      "description": "Read only when Track Postings is on. A posting not seen for this many days counts as closed (not_seen_days, low confidence).",
+      "default": 30,
+      "minimum": 1,
+      "maximum": 365,
+      "editor": "number"
+    },
+    "state_key": {
+      "title": "Tracking State Key",
       "type": "string",
-      "description": "Internal attribution tag set by Mamba Labs on published task examples. Not required, and nothing depends on it. Leave it empty.",
-      "editor": "hidden"
+      "description": "Read only when Track Postings is on. Names the record that holds this monitor's posting history. Leave empty to derive it from the keywords, sources, and countries, so two different monitors in one account never share history. Set it to keep history when you change the keywords.",
+      "editor": "textfield"
     },
     "max_charge_usd": {
       "title": "Maximum charge for this run (USD)",
@@ -279,6 +446,12 @@
       "description": "Optional. The run stops before the next result that would take this run's charges over this amount, and keeps every result already charged. Leave empty to rely only on the maximum cost per run you set in Apify.",
       "minimum": 0,
       "editor": "number"
+    },
+    "source_tag": {
+      "title": "Source Tag",
+      "type": "string",
+      "description": "Internal attribution tag set by Mamba Labs on published task examples. Not required, and nothing depends on it. Leave it empty.",
+      "editor": "hidden"
     }
   },
   "required": [
