@@ -1,0 +1,25 @@
+{
+  "name": "mcp-gtm-job-discovery",
+  "version": "1.5.2",
+  "description": "MCP server for the Mamba Labs Job Posting Monitor actor on Apify. Finds companies hiring for your role keywords across job boards and returns one flat, firmographic enriched row per posting.",
+  "mcpServers": {
+    "mcp-gtm-job-discovery": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@mambalabsdev/mcp-gtm-job-discovery"
+      ],
+      "env": {
+        "APIFY_TOKEN": "${APIFY_TOKEN}"
+      }
+    }
+  },
+  "settings": [
+    {
+      "name": "APIFY_TOKEN",
+      "description": "Apify API token from https://console.apify.com/account/integrations",
+      "envVar": "APIFY_TOKEN",
+      "sensitive": true
+    }
+  ]
+}
