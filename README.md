@@ -6,6 +6,8 @@
 
 MCP server for the Mamba Labs [Job Posting Monitor](https://apify.com/mambalabs/gtm-job-discovery) actor on Apify.
 
+![Job Posting Monitor output sample](docs/screenshots/gtm-job-discovery.png)
+
 Give it a list of role keywords and it returns the companies currently advertising those roles, one flat row per posting, each enriched with firmographics and the company LinkedIn URL.
 
 ## Install
