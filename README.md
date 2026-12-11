@@ -47,6 +47,7 @@ Give it a list of role keywords and it returns the companies currently advertisi
 | `pages_per_keyword` | integer | no | Pages of up to 10 results per keyword, one SerpAPI search each. Defaults to 1 in job_seeker mode. Unset in gtm mode keeps paging until max_results. |
 | `known_job_ids` | array | no | Google job ids you already hold. In job_seeker mode, paging for a keyword stops at the first page that brings no id outside this list and the ids already seen in the run. Ignored in gtm mode. |
 | `include_full_description` | boolean | no | Return job_description_full. Always on in job_seeker mode. |
+| `company_rollup` | boolean | no | Add company_postings_in_run (how many postings this run found for the same company) and company_matched_keywords (which of your keywords they matched) to every row. A company hiring for several matched roles at once ranks above a single posting. Off by default. |
 | `indeed_countries` | array | no | Limit Indeed to these countries (names or two letter codes). Unset runs Indeed in every country in Countries that has an Indeed site. Indeed is in private testing. |
 | `source_time_budgets_secs` | object | no | Override a source's time window inside the run, for example {"indeed": 5}. A source that runs out of its window is retried once, then stopped, and the run moves on. Google Jobs always gets its turn. Leave empty for the defaults. |
 | `persist_delta` | boolean | no | When on, postings this run returns are remembered and not returned as new again. Turn off for a test run, so the next real run still returns them. |

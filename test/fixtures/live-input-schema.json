@@ -257,6 +257,13 @@
       "default": false,
       "description": "Return job_description_full. Always on in job_seeker mode."
     },
+    "company_rollup": {
+      "title": "Company rollup",
+      "type": "boolean",
+      "editor": "checkbox",
+      "default": false,
+      "description": "Add company_postings_in_run (how many postings this run found for the same company) and company_matched_keywords (which of your keywords they matched) to every row. A company hiring for several matched roles at once ranks above a single posting. Off by default."
+    },
     "previous_run_date": {
       "title": "Previous Run Date",
       "type": "string",
